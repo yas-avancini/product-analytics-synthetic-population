@@ -295,8 +295,22 @@ def ler_data(valor) -> date | None:
 
 
 def _numero(valor) -> float:
+    """Receita em qualquer formato comum: 129.9, "129,90", "R$ 1.234,56", "$1,234.56", "1.234.567"."""
+    if valor in (None, ""):
+        return 0.0
+    if isinstance(valor, (int, float)):
+        v = float(valor)
+        return v if v == v and v >= 0 else 0.0
+    s = re.sub(r"[^0-9,.\-]", "", str(valor))
+    if "," in s and "." in s:  # o separador que vem por último é o decimal
+        decimal, milhar = (",", ".") if s.rfind(",") > s.rfind(".") else (".", ",")
+        s = s.replace(milhar, "").replace(decimal, ".")
+    elif "," in s:
+        s = s.replace(",", "") if re.fullmatch(r"-?\d{1,3}(,\d{3})+", s) else s.replace(",", ".")
+    elif s.count(".") > 1:  # 1.234.567: pontos de milhar
+        s = s.replace(".", "")
     try:
-        v = float(str(valor).replace(",", ".")) if valor not in (None, "") else 0.0
+        v = float(s)
     except ValueError:
         return 0.0
     return v if v == v and v >= 0 else 0.0

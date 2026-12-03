@@ -137,3 +137,13 @@ def test_amostra_mascara_documentos_e_telefones(tmp_path):
     textos = {str(v) for l in amostra for v in l.values()}
     assert not any("123.456.789" in v or "98765" in v for v in textos)
     assert amostra[0]["plano"] == "basico" and amostra[0]["valor"] == "19.90"  # o resto continua legível
+
+
+@pytest.mark.parametrize("texto,valor", [
+    ("R$ 1.234,56", 1234.56), ("129,90", 129.9), ("129.90", 129.9), ("$1,234.56", 1234.56),
+    ("1.234.567", 1234567), ("1,234", 1234), ("R$ 89,9", 89.9), ("", 0), (None, 0), ("abc", 0), ("-5", 0), (42, 42),
+])
+def test_receita_em_formatos_reais(texto, valor):
+    from product_analytics_synthetic_population.importacao import _numero
+
+    assert _numero(texto) == pytest.approx(valor)
