@@ -169,7 +169,7 @@ def cliente_anthropic(modelo: str = MODELO_PADRAO):
         return None, f"O modelo {modelo} não está disponível para esta chave."
     except (anthropic.APIStatusError, anthropic.APIConnectionError):
         return None, "Não consegui falar com a Anthropic agora. Tente de novo em instantes."
-    except anthropic.AnthropicError:  # nenhuma credencial no ambiente
+    except (anthropic.AnthropicError, TypeError):  # nenhuma credencial: o SDK só reclama ao montar o pedido
         return None, "sem_chave"
     return cliente, None
 

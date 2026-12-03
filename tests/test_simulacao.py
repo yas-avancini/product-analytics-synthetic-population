@@ -107,3 +107,19 @@ def test_pagina_local_guarda_a_chave_uma_vez():
     assert recebidas == ["sk-ant-teste"]
     with pytest.raises(OSError):  # uso único: a página fecha depois do envio
         urllib.request.urlopen(pagina.url, timeout=2)
+
+
+def test_sem_nenhuma_credencial_pede_a_chave(monkeypatch):
+    """Quem chega sem chave nem `ant auth login`: o SDK lança TypeError ao montar o pedido."""
+    import anthropic
+
+    class SemCredencial:
+        def __init__(self, **kw):
+            self.models = SimpleNamespace(retrieve=self._falha)
+
+        def _falha(self, modelo):
+            raise TypeError("Could not resolve authentication method.")
+
+    monkeypatch.setattr(credencial, "ler", lambda: None)
+    monkeypatch.setattr(anthropic, "Anthropic", SemCredencial)
+    assert simulacao.cliente_anthropic() == (None, "sem_chave")
