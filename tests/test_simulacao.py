@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+from pathlib import Path
 import urllib.parse
 import urllib.request
 from types import SimpleNamespace
@@ -92,8 +93,7 @@ def test_limites(populacao, tmp_path):
     assert not simulacao.perguntar(c, populacao, "Usaria?", gemeos_por_segmento=50)["ok"]
     sem_segmento = tmp_path / "x.csv"
     sem_segmento.write_text("a,b\n1,2\n", encoding="utf-8")
-    with pytest.raises(ValueError):
-        simulacao.perguntar(c, str(sem_segmento), "Usaria?")
+    assert not simulacao.perguntar(c, str(sem_segmento), "Usaria?")["ok"]  # sem relatorio.json ao lado
     assert not c.pedidos
 
 
@@ -123,3 +123,20 @@ def test_sem_nenhuma_credencial_pede_a_chave(monkeypatch):
     monkeypatch.setattr(credencial, "ler", lambda: None)
     monkeypatch.setattr(anthropic, "Anthropic", SemCredencial)
     assert simulacao.cliente_anthropic() == (None, "sem_chave")
+
+
+def test_sem_privacidade_aprovada_nada_vai_para_a_api(populacao, tmp_path):
+    import shutil
+
+    pasta = tmp_path / "copia"
+    shutil.copytree(Path(populacao).parent, pasta)
+    rel = pasta / "relatorio.json"
+    dados = json.loads(rel.read_text(encoding="utf-8"))
+    dados["privacidade"]["status"] = "reprovada"
+    rel.write_text(json.dumps(dados), encoding="utf-8")
+    cliente = ClienteFalso()
+    r = simulacao.perguntar(cliente, str(pasta / "populacao_sintetica.csv"), "Usaria?", opcoes=OPCOES)
+    assert not r["ok"] and "privacidade" in r["erro"] and not cliente.pedidos
+    rel.unlink()
+    assert "relatorio.json" in simulacao.perguntar(cliente, str(pasta / "populacao_sintetica.csv"), "Usaria?")["erro"]
+    assert not cliente.pedidos

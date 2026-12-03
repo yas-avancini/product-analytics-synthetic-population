@@ -111,3 +111,29 @@ def test_privacidade_recusa_gerador_que_copia_usuarios(treino_holdout):
     treino, holdout = treino_holdout
     assert privacidade(treino, holdout, GeradorCART().ajustar(treino).gerar(tamanho(holdout)))["status"] == "ok"
     assert privacidade(treino, holdout, GeradorCopiador().ajustar(treino).gerar(tamanho(holdout)))["status"] == "reprovada"
+
+
+def test_exemplo_nunca_sobrescreve_arquivo(tmp_path):
+    importante = tmp_path / "importante.csv"
+    importante.write_text("não apague", encoding="utf-8")
+    r = nucleo.criar_exemplo(str(importante), "amplitude", 500)
+    assert not r["ok"] and importante.read_text(encoding="utf-8") == "não apague"
+    zshrc = tmp_path / ".zshrc"
+    assert not nucleo.criar_exemplo(str(tmp_path / "config.sh"), "amplitude", 500)["ok"]  # só .csv / .jsonl
+    assert not nucleo.criar_exemplo(str(tmp_path / "x.csv"), "mixpanel", 500)["ok"]
+    assert not zshrc.exists()
+    a = nucleo.criar_exemplo(str(tmp_path), "amplitude", 500)["arquivo"]
+    b = nucleo.criar_exemplo(str(tmp_path), "amplitude", 500)["arquivo"]
+    assert a != b and b.endswith("export_amplitude_exemplo_2.csv")
+
+
+def test_amostra_mascara_documentos_e_telefones(tmp_path):
+    arq = tmp_path / "eventos.csv"
+    linhas = ["usuario,evento,data,cpf_cliente,contato,plano,valor"]
+    for i in range(30):
+        linhas.append(f"u{i},purchase,2025-05-0{i % 9 + 1},123.456.789-{i:02d},+55 11 98765-43{i:02d},basico,{19.9 + i:.2f}")
+    arq.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    amostra = nucleo.inspecionar(str(arq))["amostra_mascarada"]
+    textos = {str(v) for l in amostra for v in l.values()}
+    assert not any("123.456.789" in v or "98765" in v for v in textos)
+    assert amostra[0]["plano"] == "basico" and amostra[0]["valor"] == "19.90"  # o resto continua legível

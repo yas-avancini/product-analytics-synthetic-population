@@ -39,7 +39,7 @@ Precisa do [uv](https://docs.astral.sh/uv/). Claude Code:
 
 ```bash
 claude mcp add product-analytics-synthetic-population -- \
-  uvx --from git+https://github.com/yas-avancini/product-analytics-synthetic-population product-analytics-synthetic-population
+  uvx --from git+https://github.com/yas-avancini/product-analytics-synthetic-population@v0.1.0 product-analytics-synthetic-population
 ```
 
 Cursor (`~/.cursor/mcp.json`):
@@ -49,12 +49,14 @@ Cursor (`~/.cursor/mcp.json`):
   "mcpServers": {
     "product-analytics-synthetic-population": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/yas-avancini/product-analytics-synthetic-population",
+      "args": ["--from", "git+https://github.com/yas-avancini/product-analytics-synthetic-population@v0.1.0",
                "product-analytics-synthetic-population"]
     }
   }
 }
 ```
+
+A instalação aponta para uma versão fixa (`@v0.1.0`): você só recebe código novo quando trocar a versão.
 
 Para testar sem dados: "crie um export de exemplo do Mixpanel em ~/Desktop e gere a população a partir dele".
 
@@ -68,6 +70,8 @@ uv venv && uv pip install -e ".[dev]"
 ## Dar voz aos gêmeos: chave e custo
 
 `perguntar_populacao` roda na sua API key da Anthropic (padrão: `claude-opus-5-5`). A chave nunca é pedida no chat: se não houver uma, a ferramenta abre uma página local de uso único (127.0.0.1) para você colar a chave, que fica no cofre do sistema. Também valem `ant auth login` ou a variável `ANTHROPIC_API_KEY`. Com 7 segmentos e 5 gêmeos por segmento são 35 chamadas, alguns centavos por pergunta; o custo vem no resultado.
+
+Os gêmeos só vão para a API se a conferência de privacidade da população tiver sido aprovada.
 
 Quem responde vem dos seus dados. **Como responde vem do LLM**, do que ele sabe sobre pessoas em geral, e isso não é validado aqui: LLMs no papel de usuários tendem a ser otimistas, pouco variados e estereotipados. Use para explorar e priorizar, não para decidir.
 

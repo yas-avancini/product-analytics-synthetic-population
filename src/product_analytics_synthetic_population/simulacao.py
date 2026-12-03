@@ -188,6 +188,9 @@ def perguntar(cliente, populacao: str | Path, pergunta: str, contexto: str | Non
     opcoes = [o.strip() for o in opcoes or [] if o and o.strip()] or None
     if opcoes and len(opcoes) < 2:
         return {"ok": False, "erro": "Dê pelo menos duas opções, ou nenhuma para resposta livre."}
+    bloqueio = _privacidade_bloqueia(Path(populacao))
+    if bloqueio:
+        return {"ok": False, "erro": bloqueio}
     linhas = ler_populacao(populacao)
     por_seg: dict[str, list[dict]] = defaultdict(list)
     for l in linhas:
@@ -223,6 +226,19 @@ def perguntar(cliente, populacao: str | Path, pergunta: str, contexto: str | Non
     resultado["resumo"] = resumo_md(resultado)
     resultado["arquivos"] = _gravar(resultado, Path(populacao).resolve().parent)
     return resultado
+
+
+def _privacidade_bloqueia(populacao: Path) -> str | None:
+    """Só pergunta a populações com a conferência de privacidade aprovada (relatorio.json ao lado do CSV)."""
+    relatorio = populacao.resolve().parent / "relatorio.json"
+    if not relatorio.exists():
+        return ("Não achei o relatorio.json ao lado da população. Use a pasta gravada por gerar_populacao: sem a "
+                "conferência de privacidade, os gêmeos não vão para a API.")
+    status = json.loads(relatorio.read_text(encoding="utf-8")).get("privacidade", {}).get("status")
+    if status != "ok":
+        return (f"A privacidade desta população não foi aprovada ({status}): algum gêmeo pode estar perto demais de um "
+                "usuário real, então os dados não vão para a API. Gere de novo com mais usuários no export.")
+    return None
 
 
 def _agregar(tarefas, respostas, info, opcoes) -> dict:

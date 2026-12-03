@@ -7,6 +7,7 @@ mascarada que `inspecionar` devolve, e a população e o relatório são gravado
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import time
 from dataclasses import asdict
@@ -70,10 +71,24 @@ def inspecionar(caminho: str) -> dict:
     return saida
 
 
+NOMES_PESSOAIS = re.compile(r"(cpf|cnpj|rg|document|doc_|phone|telefone|celular|whats|mobile_number|e?-?mail|"
+                            r"nome|name|endere|address|cep|zip|ip_?addr|^ip$)", re.I)
+
+
+def _parece_documento(texto: str) -> bool:
+    """CPF, CNPJ, telefone: 8 dígitos ou mais, sem letras, com ou sem pontuação, e que não é data."""
+    return (not re.search(r"[A-Za-z]", texto) and len(re.sub(r"\D", "", texto)) >= 8
+            and not re.fullmatch(r"\d+[.,]\d{1,2}", texto) and ler_data(texto) is None)
+
+
 def _parece_id(valor) -> bool:
     """Texto que não é data nem número curto (receita, contagem): tratado como identificador."""
     texto = str(valor).strip()
-    if not texto or ler_data(texto) is not None:
+    if not texto:
+        return False
+    if _parece_documento(texto):
+        return True
+    if ler_data(texto) is not None:
         return False
     try:
         float(texto.replace(",", "."))
@@ -83,13 +98,16 @@ def _parece_id(valor) -> bool:
 
 
 def _colunas_de_id(amostra, comuns: dict, usuario: str | None) -> list[str]:
-    """Colunas mascaradas na amostra: a de usuário, as com nome de id e as de muitos valores com cara de id."""
+    """Colunas mascaradas na amostra: a de usuário, as com nome de id ou de dado pessoal, as com documento ou
+    telefone em algum valor e as de muitos valores com cara de id."""
     saida = {usuario} if usuario else set()
     for c in amostra.colunas:
-        if c.lower().endswith(("id", "uuid", "ref")):
+        if c.lower().endswith(("id", "uuid", "ref")) or NOMES_PESSOAIS.search(c):
             saida.add(c)
-        elif c not in comuns and any(_parece_id(l.get(c)) for l in amostra.linhas if l.get(c) not in (None, "")):
-            saida.add(c)
+        else:
+            valores = [str(l.get(c)).strip() for l in amostra.linhas if l.get(c) not in (None, "")]
+            if any(_parece_documento(v) for v in valores) or (c not in comuns and any(_parece_id(v) for v in valores)):
+                saida.add(c)
     return sorted(saida)
 
 
@@ -143,7 +161,7 @@ def gerar(caminho: str, mapa: dict | None = None, n: int = 2000, saida: str | No
     md = relatorio_md(relatorio)
     (pasta / "relatorio.md").write_text(md, encoding="utf-8")
     return {
-        "ok": True, "segundos": round(time.time() - inicio, 1),
+        "ok": True, "privacidade": relatorio["privacidade"]["status"], "segundos": round(time.time() - inicio, 1),
         "arquivos": {"populacao": str(csv_saida), "relatorio": str(pasta / "relatorio.md"),
                      "relatorio_json": str(pasta / "relatorio.json")},
         "resumo": md,
@@ -179,6 +197,9 @@ def relatorio_md(r: dict) -> str:
         f"**Fidelidade: {TITULOS[fid['veredito']]}.** Comparada com usuários reais que o gerador não viu: "
         f"{c['equivalente']} comparações iguais dentro da margem, {c['inconclusivo']} inconclusivas, {c['diferente']} diferentes.",
         "",
+        *([f"> **Atenção: a privacidade não foi aprovada ({priv['status']}).** Algum gêmeo pode estar perto demais de "
+            "um usuário real. Não compartilhe esta população; perguntar_populacao fica bloqueado. Com mais usuários no "
+            "export a conferência costuma passar.", ""] if priv["status"] != "ok" else []),
         f"**Privacidade: {priv['status']}.** Cópias exatas de usuários reais: {priv['sintetico']['copias_exatas_pp']}% na "
         f"população sintética contra {priv['holdout']['copias_exatas_pp']}% entre usuários reais novos (é normal haver "
         "repetição quando muitos usuários fazem a mesma coisa).",
@@ -228,9 +249,18 @@ def criar_exemplo(destino: str, formato: str = "amplitude", n_usuarios: int = 50
         return {"ok": False, "erro": f"n_usuarios precisa estar entre {MIN_USUARIOS} e 50000."}
     cfg = json.loads(LOJA_EXEMPLO.read_text(encoding="utf-8"))
     cfg["n_usuarios"] = n_usuarios
+    extensao = ".jsonl" if formato == "mixpanel" else ".csv"
     destino_p = Path(destino).expanduser().resolve()
     if destino_p.is_dir() or not destino_p.suffix:
-        destino_p = destino_p / f"export_{formato}_exemplo.{'jsonl' if formato == 'mixpanel' else 'csv'}"
+        pasta, nome = destino_p, f"export_{formato}_exemplo"
+        destino_p = pasta / f"{nome}{extensao}"
+        k = 2
+        while destino_p.exists():  # nunca sobrescreve: export_x_exemplo_2.csv, _3…
+            destino_p, k = pasta / f"{nome}_{k}{extensao}", k + 1
+    elif destino_p.suffix.lower() != extensao:
+        return {"ok": False, "erro": f"Para o formato {formato}, o arquivo precisa terminar em {extensao}."}
+    elif destino_p.exists():
+        return {"ok": False, "erro": f"{destino_p} já existe. Escolha outro nome ou uma pasta; nada foi sobrescrito."}
     destino_p.parent.mkdir(parents=True, exist_ok=True)
     u = gerar_usuarios(cfg, np.random.default_rng(semente))
     with tempfile.TemporaryDirectory() as tmp:
