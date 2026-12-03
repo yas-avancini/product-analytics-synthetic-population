@@ -39,7 +39,7 @@ Precisa do [uv](https://docs.astral.sh/uv/). Claude Code:
 
 ```bash
 claude mcp add product-analytics-synthetic-population -- \
-  uvx --from git+https://github.com/yas-avancini/product-analytics-synthetic-population@v0.1.1 product-analytics-synthetic-population
+  uvx --from git+https://github.com/yas-avancini/product-analytics-synthetic-population@v0.1.2 product-analytics-synthetic-population
 ```
 
 Cursor (`~/.cursor/mcp.json`):
@@ -49,14 +49,14 @@ Cursor (`~/.cursor/mcp.json`):
   "mcpServers": {
     "product-analytics-synthetic-population": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/yas-avancini/product-analytics-synthetic-population@v0.1.1",
+      "args": ["--from", "git+https://github.com/yas-avancini/product-analytics-synthetic-population@v0.1.2",
                "product-analytics-synthetic-population"]
     }
   }
 }
 ```
 
-A instalação aponta para uma versão fixa (`@v0.1.1`): você só recebe código novo quando trocar a versão.
+A instalação aponta para uma versão fixa (`@v0.1.2`): você só recebe código novo quando trocar a versão.
 
 Para testar sem dados: "crie um export de exemplo do Mixpanel em ~/Desktop e gere a população a partir dele".
 
@@ -85,4 +85,4 @@ Conectar uma base de pesquisas qualitativas, para que os gêmeos de cada segment
 
 ## Licença
 
-MIT.
+[PolyForm Noncommercial 1.0.0](LICENSE): você pode instalar, testar e adaptar para uso não comercial (estudo, pesquisa, testes, projetos pessoais). Uso comercial precisa de autorização: fale comigo pelo [GitHub](https://github.com/yas-avancini). As versões até a v0.1.1 foram publicadas sob MIT.

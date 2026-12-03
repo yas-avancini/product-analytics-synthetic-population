@@ -1,9 +1,10 @@
 [project]
 name = "product-analytics-synthetic-population"
-version = "0.1.0"
+version = "0.1.2"
 description = "Servidor MCP que cria um gêmeo estatístico da sua base de usuários a partir do product analytics e dá voz a ele com um LLM."
 readme = "README.md"
-license = { text = "MIT" }
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = ["mcp>=2.3,<3", "numpy>=1.26", "scikit-learn>=1.4", "anthropic>=2.16", "keyring>=25"]
 
