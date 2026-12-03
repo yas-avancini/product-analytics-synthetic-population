@@ -1,0 +1,215 @@
+{
+ "nome": "loja_exemplo",
+ "descricao": "Loja on-line fictícia com 7 segmentos de comportamento, para testar sem dados próprios.",
+ "n_usuarios": 20000,
+ "janela": {
+  "inicio": "2025-01-01",
+  "fim": "2025-12-31"
+ },
+ "paises": {
+  "BR": 0.85,
+  "PT": 0.05,
+  "US": 0.05,
+  "AR": 0.05
+ },
+ "concentracao_individual": 30,
+ "aproximar_perfis": 0.0,
+ "segmentos": [
+  {
+   "nome": "power_users",
+   "peso": 0.11,
+   "ativo_mes": 0.8,
+   "sessoes_media": 10,
+   "sessoes_forma": 3,
+   "conv_teste": 0.07,
+   "canal": {
+    "Direct": 0.35,
+    "Organic Search": 0.25,
+    "Email": 0.25,
+    "Referral": 0.15
+   },
+   "dispositivo": {
+    "desktop": 0.6,
+    "mobile": 0.35,
+    "tablet": 0.05
+   },
+   "funil": {
+    "view_item": 0.98,
+    "add_to_cart": 0.8,
+    "begin_checkout": 0.8,
+    "purchase": 0.85
+   },
+   "receita": {
+    "mediana": 600,
+    "sigma": 0.5
+   }
+  },
+  {
+   "nome": "intensivos_sem_compra",
+   "peso": 0.14,
+   "ativo_mes": 0.7,
+   "sessoes_media": 8,
+   "sessoes_forma": 2,
+   "conv_teste": 0.009,
+   "canal": {
+    "Organic Search": 0.4,
+    "Direct": 0.3,
+    "Organic Social": 0.3
+   },
+   "dispositivo": {
+    "desktop": 0.35,
+    "mobile": 0.6,
+    "tablet": 0.05
+   },
+   "funil": {
+    "view_item": 0.95,
+    "add_to_cart": 0.6,
+    "begin_checkout": 0.15,
+    "purchase": 0.05
+   },
+   "receita": {
+    "mediana": 120,
+    "sigma": 0.4
+   }
+  },
+  {
+   "nome": "compradores_recorrentes",
+   "peso": 0.17,
+   "ativo_mes": 0.55,
+   "sessoes_media": 4,
+   "sessoes_forma": 2,
+   "conv_teste": 0.085,
+   "canal": {
+    "Direct": 0.3,
+    "Email": 0.3,
+    "Organic Search": 0.4
+   },
+   "dispositivo": {
+    "desktop": 0.5,
+    "mobile": 0.45,
+    "tablet": 0.05
+   },
+   "funil": {
+    "view_item": 0.9,
+    "add_to_cart": 0.6,
+    "begin_checkout": 0.7,
+    "purchase": 0.75
+   },
+   "receita": {
+    "mediana": 250,
+    "sigma": 0.5
+   }
+  },
+  {
+   "nome": "exploradores",
+   "peso": 0.2,
+   "ativo_mes": 0.35,
+   "sessoes_media": 3,
+   "sessoes_forma": 1.5,
+   "conv_teste": 0.02,
+   "canal": {
+    "Organic Search": 0.5,
+    "Referral": 0.2,
+    "Organic Social": 0.3
+   },
+   "dispositivo": {
+    "desktop": 0.4,
+    "mobile": 0.55,
+    "tablet": 0.05
+   },
+   "funil": {
+    "view_item": 0.85,
+    "add_to_cart": 0.25,
+    "begin_checkout": 0.3,
+    "purchase": 0.35
+   },
+   "receita": {
+    "mediana": 180,
+    "sigma": 0.5
+   }
+  },
+  {
+   "nome": "indecisos_checkout",
+   "peso": 0.13,
+   "ativo_mes": 0.4,
+   "sessoes_media": 3,
+   "sessoes_forma": 1.5,
+   "conv_teste": 0.032,
+   "canal": {
+    "Paid Search": 0.3,
+    "Organic Search": 0.4,
+    "Direct": 0.3
+   },
+   "dispositivo": {
+    "desktop": 0.35,
+    "mobile": 0.6,
+    "tablet": 0.05
+   },
+   "funil": {
+    "view_item": 0.9,
+    "add_to_cart": 0.7,
+    "begin_checkout": 0.6,
+    "purchase": 0.25
+   },
+   "receita": {
+    "mediana": 200,
+    "sigma": 0.5
+   }
+  },
+  {
+   "nome": "pago_sai_cedo",
+   "peso": 0.14,
+   "ativo_mes": 0.1,
+   "sessoes_media": 1.2,
+   "sessoes_forma": 3,
+   "conv_teste": 0.014,
+   "canal": {
+    "Paid Search": 0.5,
+    "Paid Social": 0.5
+   },
+   "dispositivo": {
+    "desktop": 0.18,
+    "mobile": 0.8,
+    "tablet": 0.02
+   },
+   "funil": {
+    "view_item": 0.5,
+    "add_to_cart": 0.08,
+    "begin_checkout": 0.3,
+    "purchase": 0.3
+   },
+   "receita": {
+    "mediana": 150,
+    "sigma": 0.5
+   }
+  },
+  {
+   "nome": "passagem",
+   "peso": 0.11,
+   "ativo_mes": 0.0,
+   "sessoes_media": 1,
+   "sessoes_forma": 5,
+   "conv_teste": 0.003,
+   "canal": {
+    "Organic Search": 0.4,
+    "Referral": 0.3,
+    "Organic Social": 0.3
+   },
+   "dispositivo": {
+    "desktop": 0.28,
+    "mobile": 0.7,
+    "tablet": 0.02
+   },
+   "funil": {
+    "view_item": 0.3,
+    "add_to_cart": 0.02,
+    "begin_checkout": 0.2,
+    "purchase": 0.2
+   },
+   "receita": {
+    "mediana": 100,
+    "sigma": 0.5
+   }
+  }
+ ]
+}
