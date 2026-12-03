@@ -1,8 +1,8 @@
 # product-analytics-synthetic-population
 
-Servidor MCP que gera uma **população sintética quantitativa** a partir do export de eventos do seu product analytics (GA4, Mixpanel, Amplitude, PostHog, Heap…). Você usa de dentro da IDE (Claude Code, Cursor ou outro cliente MCP), pedindo em linguagem natural.
+Servidor MCP que cria um **gêmeo estatístico da sua base de usuários** a partir do export de eventos do seu product analytics (GA4, Mixpanel, Amplitude, PostHog, Heap…): pessoas que não existem, mas que se comportam como os seus usuários. Depois, um LLM dá voz a esses gêmeos para você ver como cada segmento reagiria a uma situação ou pergunta. Você usa de dentro da IDE (Claude Code, Cursor ou outro cliente MCP), pedindo em linguagem natural.
 
-Ele não tem interface e roda na sua máquina: o arquivo não sai dela. O assistente da IDE vê só uma amostra de 8 linhas com ids e e-mails mascarados e os valores mais comuns das colunas de poucos valores (nomes de evento, canal, país).
+Ele não tem interface e roda na sua máquina: o arquivo não sai dela. Quando os gêmeos respondem, só os números deles, que são sintéticos, vão para a API da Anthropic. O assistente da IDE vê só uma amostra de 8 linhas com ids e e-mails mascarados e os valores mais comuns das colunas de poucos valores (nomes de evento, canal, país).
 
 É um recorte da Uplift, um projeto de A/B testing com populações sintéticas: aqui está só a etapa de gerar a população.
 
@@ -18,6 +18,8 @@ Ele não tem interface e roda na sua máquina: o arquivo não sai dela. O assist
    - Fidelidade: proporções por categoria (±2 p.p.), distribuições (KS ≤ 0,05) e correlações (±0,10), com intervalo de 90% e veredito em três zonas (igual, inconclusivo, diferente).
    - Privacidade: a população não pode estar mais perto dos usuários de treino do que usuários reais novos estariam.
 
+6. **Dá voz aos gêmeos** (opcional): "você usaria frete grátis na página de produto?". Para cada segmento, alguns gêmeos são sorteados e cada um vira um prompt com o perfil do grupo e os números dele. O LLM responde em primeira pessoa, com intenção de 0 a 10 e o motivo, e o total pesa cada segmento pela parte dele na base.
+
 Saída, numa pasta ao lado do arquivo (`populacao_sintetica_<nome>/`): `populacao_sintetica.csv`, `relatorio.md` e `relatorio.json`.
 
 ## Ferramentas
@@ -26,6 +28,7 @@ Saída, numa pasta ao lado do arquivo (`populacao_sintetica_<nome>/`): `populaca
 | --- | --- |
 | `inspecionar_export` | Diz como as colunas e os eventos foram entendidos e o que falta, com a amostra mascarada |
 | `gerar_populacao` | Gera a população (100 a 100.000; padrão 2.000), confere fidelidade e privacidade e grava os arquivos |
+| `perguntar_populacao` | Faz uma pergunta aos gêmeos (respostas livres ou opções fechadas) e devolve a distribuição por segmento, a intenção média e as falas; grava em `perguntas/` |
 | `criar_export_exemplo` | Cria o export de uma loja on-line fictícia (amplitude, mixpanel, ga4 ou estranho), para testar sem dados próprios |
 
 Requisito: pelo menos 500 usuários no arquivo, uma linha por evento, com usuário, data, nome do evento e um evento de compra.
@@ -62,15 +65,21 @@ uv venv && uv pip install -e ".[dev]"
 .venv/bin/python -m pytest
 ```
 
+## Dar voz aos gêmeos: chave e custo
+
+`perguntar_populacao` roda na sua API key da Anthropic (padrão: `claude-opus-5-5`). A chave nunca é pedida no chat: se não houver uma, a ferramenta abre uma página local de uso único (127.0.0.1) para você colar a chave, que fica no cofre do sistema. Também valem `ant auth login` ou a variável `ANTHROPIC_API_KEY`. Com 7 segmentos e 5 gêmeos por segmento são 35 chamadas, alguns centavos por pergunta; o custo vem no resultado.
+
+Quem responde vem dos seus dados. **Como responde vem do LLM**, do que ele sabe sobre pessoas em geral, e isso não é validado aqui: LLMs no papel de usuários tendem a ser otimistas, pouco variados e estereotipados. Use para explorar e priorizar, não para decidir.
+
 ## Limites
 
 - Funil de e-commerce (ver produto → carrinho → checkout → compra). Outros funis ainda não.
 - Com poucos milhares de usuários, muitas comparações saem **inconclusivas**: não quer dizer igual, quer dizer que a amostra não basta para afirmar.
-- A população reproduz o comportamento passado registrado no export. Ela não prevê como as pessoas reagiriam a algo novo (é isso que a Uplift tenta validar).
+- A população reproduz o comportamento passado registrado no export. A reação a algo novo vem do LLM, e se ela acerta ainda não está provado (é o que a Uplift está validando contra testes A/B reais).
 
 ## Próximo passo
 
-Conectar uma base de pesquisas qualitativas, para que cada segmento traga os temas e as falas das entrevistas que combinam com aquele comportamento.
+Conectar uma base de pesquisas qualitativas, para que os gêmeos de cada segmento respondam também com os temas e as falas das entrevistas que combinam com aquele comportamento, e medir o quanto as respostas batem com pessoas reais.
 
 ## Licença
 

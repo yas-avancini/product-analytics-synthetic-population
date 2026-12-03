@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
-from mcp.server.mcpserver import MCPServer
+import mcp_types as types
+from mcp import UrlElicitationRequiredError
+from mcp.server.mcpserver import Context, MCPServer
 
-from product_analytics_synthetic_population import nucleo
+from product_analytics_synthetic_population import credencial, nucleo, simulacao
 
 mcp = MCPServer(
     "product-analytics-synthetic-population",
     instructions=(
         "Gera uma população sintética quantitativa a partir do export de eventos de um product analytics "
         "(GA4, Mixpanel, Amplitude, PostHog, Heap…). Fluxo: inspecionar_export → (completar o mapa, se faltar algo) "
-        "→ gerar_populacao. Sem dados próprios, criar_export_exemplo gera uma loja fictícia. Tudo roda local; "
-        "mostre ao usuário o resumo devolvido e onde os arquivos foram gravados."
+        "→ gerar_populacao. Sem dados próprios, criar_export_exemplo gera uma loja fictícia. Depois, "
+        "perguntar_populacao dá voz aos gêmeos estatísticos com um LLM (na API key da pessoa) para ver como cada "
+        "segmento reagiria a uma situação ou pergunta. Nunca peça a API key no chat: a ferramenta abre uma página "
+        "local para isso. Mostre ao usuário o resumo devolvido, o aviso e onde os arquivos foram gravados."
     ),
 )
 
@@ -48,6 +52,42 @@ def criar_export_exemplo(destino: str, formato: str = "amplitude", n_usuarios: i
     destino: arquivo ou pasta.
     """
     return nucleo.criar_exemplo(destino, formato, n_usuarios, semente)
+
+
+def _suporta_url(ctx: Context) -> bool:
+    cap = ctx.client_capabilities
+    el = cap.elicitation if cap else None
+    return el is not None and el.url is not None
+
+
+@mcp.tool()
+def perguntar_populacao(ctx: Context, populacao: str, pergunta: str, contexto: str | None = None,
+                        opcoes: list[str] | None = None, gemeos_por_segmento: int = 5,
+                        segmentos: list[str] | None = None, modelo: str = simulacao.MODELO_PADRAO) -> dict:
+    """Dá voz aos gêmeos estatísticos: um LLM responde no lugar de alguns gêmeos de cada segmento.
+
+    populacao: o populacao_sintetica.csv gravado por gerar_populacao. contexto: a situação (ex.: "a página de
+    produto passa a mostrar frete grátis acima de R$ 150"). opcoes: respostas fechadas (ex.: ["usaria", "talvez",
+    "não usaria"]); sem opções, a resposta é livre. gemeos_por_segmento: 1 a 20 (padrão 5).
+    Roda na API key da Anthropic de quem usa: se não houver, a ferramenta devolve um link local para colar a chave
+    (nunca peça a chave no chat). Custa centavos por pergunta; o resultado vem com o custo e um aviso: a reação vem
+    do LLM e não foi validada contra pessoas reais.
+    """
+    cliente, problema = simulacao.cliente_anthropic(modelo)
+    if problema in ("sem_chave", "chave_recusada"):
+        pagina = credencial.abrir(f"modelo {modelo}", credencial.guardar)
+        motivo = "A chave guardada não foi aceita." if problema == "chave_recusada" else "Falta a API key da Anthropic."
+        mensagem = (f"{motivo} Abra {pagina.url} (página local, de uso único) para colar a chave; ela não passa pelo "
+                    "chat. Depois peça a pergunta de novo. Alternativa: `ant auth login` ou ANTHROPIC_API_KEY.")
+        if _suporta_url(ctx):
+            raise UrlElicitationRequiredError(
+                [types.ElicitRequestURLParams(message=mensagem, url=pagina.url, elicitation_id=pagina.id)],
+                message=mensagem,
+            )
+        return {"ok": False, "status": "precisa_chave", "url": pagina.url, "mensagem": mensagem}
+    if problema:
+        return {"ok": False, "erro": problema}
+    return simulacao.perguntar(cliente, populacao, pergunta, contexto, opcoes, gemeos_por_segmento, segmentos, modelo)
 
 
 def main() -> None:
