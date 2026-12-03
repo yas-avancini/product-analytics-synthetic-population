@@ -66,7 +66,7 @@ def perguntar_populacao(ctx: Context, populacao: str, pergunta: str, contexto: s
                         segmentos: list[str] | None = None, modelo: str = simulacao.MODELO_PADRAO) -> dict:
     """Dá voz aos gêmeos estatísticos: um LLM responde no lugar de alguns gêmeos de cada segmento.
 
-    populacao: o populacao_sintetica.csv gravado por gerar_populacao (só com a privacidade aprovada).
+    populacao: o populacao_sintetica.csv gravado por gerar_populacao.
     contexto: a situação (ex.: "a página de produto passa a mostrar frete grátis acima de R$ 150").
     opcoes: respostas fechadas (ex.: ["usaria", "talvez", "não usaria"]); sem opções, a resposta é livre. gemeos_por_segmento: 1 a 20 (padrão 5).
     Roda na API key da Anthropic de quem usa: se não houver, a ferramenta devolve um link local para colar a chave

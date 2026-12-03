@@ -188,6 +188,17 @@ def _nome(x: dict) -> str:
     return x.get("par") or (f"{x['coluna']} = {x['categoria']}" if "categoria" in x else f"{x['coluna']} (distribuição)")
 
 
+def _linha_privacidade(priv: dict) -> str:
+    """Informação, não trava: a resposta sai sempre. Só a reprovação vira alerta."""
+    if priv["status"] == "ok":
+        return "**Privacidade: ok.** Nenhum gêmeo ficou mais perto dos usuários reais do que usuários reais novos ficariam."
+    if priv["status"] == "inconclusiva":
+        return ("**Privacidade: sem amostra suficiente para conclusões.** É o normal em bases com menos de ~20 mil "
+                "usuários (detalhe em relatorio.json).")
+    return ("**Atenção: alguns gêmeos ficaram perto demais de usuários reais.** Evite compartilhar esta população "
+            "fora da sua máquina (detalhe em relatorio.json).")
+
+
 def relatorio_md(r: dict) -> str:
     fid, priv = r["fidelidade"], r["privacidade"]
     c = fid["contagem"]
@@ -197,12 +208,7 @@ def relatorio_md(r: dict) -> str:
         f"**Fidelidade: {TITULOS[fid['veredito']]}.** Comparada com usuários reais que o gerador não viu: "
         f"{c['equivalente']} comparações iguais dentro da margem, {c['inconclusivo']} inconclusivas, {c['diferente']} diferentes.",
         "",
-        *([f"> **Atenção: a privacidade não foi aprovada ({priv['status']}).** Algum gêmeo pode estar perto demais de "
-            "um usuário real. Não compartilhe esta população; perguntar_populacao fica bloqueado. Com mais usuários no "
-            "export a conferência costuma passar.", ""] if priv["status"] != "ok" else []),
-        f"**Privacidade: {priv['status']}.** Cópias exatas de usuários reais: {priv['sintetico']['copias_exatas_pp']}% na "
-        f"população sintética contra {priv['holdout']['copias_exatas_pp']}% entre usuários reais novos (é normal haver "
-        "repetição quando muitos usuários fazem a mesma coisa).",
+        _linha_privacidade(priv),
         "",
         "## Segmentos de comportamento",
         "",

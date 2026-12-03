@@ -93,7 +93,8 @@ def test_limites(populacao, tmp_path):
     assert not simulacao.perguntar(c, populacao, "Usaria?", gemeos_por_segmento=50)["ok"]
     sem_segmento = tmp_path / "x.csv"
     sem_segmento.write_text("a,b\n1,2\n", encoding="utf-8")
-    assert not simulacao.perguntar(c, str(sem_segmento), "Usaria?")["ok"]  # sem relatorio.json ao lado
+    with pytest.raises(ValueError):  # não é uma população gerada (falta a coluna segmento)
+        simulacao.perguntar(c, str(sem_segmento), "Usaria?")
     assert not c.pedidos
 
 
@@ -125,18 +126,22 @@ def test_sem_nenhuma_credencial_pede_a_chave(monkeypatch):
     assert simulacao.cliente_anthropic() == (None, "sem_chave")
 
 
-def test_sem_privacidade_aprovada_nada_vai_para_a_api(populacao, tmp_path):
+def test_responde_mesmo_sem_privacidade_aprovada(populacao, tmp_path):
+    """Decisão de produto: a resposta sai sempre; a privacidade é informação no relatório, não trava."""
     import shutil
 
     pasta = tmp_path / "copia"
     shutil.copytree(Path(populacao).parent, pasta)
     rel = pasta / "relatorio.json"
     dados = json.loads(rel.read_text(encoding="utf-8"))
-    dados["privacidade"]["status"] = "reprovada"
+    dados["privacidade"]["status"] = "inconclusiva"
     rel.write_text(json.dumps(dados), encoding="utf-8")
-    cliente = ClienteFalso()
-    r = simulacao.perguntar(cliente, str(pasta / "populacao_sintetica.csv"), "Usaria?", opcoes=OPCOES)
-    assert not r["ok"] and "privacidade" in r["erro"] and not cliente.pedidos
-    rel.unlink()
-    assert "relatorio.json" in simulacao.perguntar(cliente, str(pasta / "populacao_sintetica.csv"), "Usaria?")["erro"]
-    assert not cliente.pedidos
+    r = simulacao.perguntar(ClienteFalso(), str(pasta / "populacao_sintetica.csv"), "Usaria?", opcoes=OPCOES,
+                            gemeos_por_segmento=1)
+    assert r["ok"]
+
+
+def test_linha_de_privacidade_so_alerta_quando_reprova():
+    assert "ok" in nucleo._linha_privacidade({"status": "ok"})
+    assert "sem amostra suficiente para conclusões" in nucleo._linha_privacidade({"status": "inconclusiva"})
+    assert "Atenção" in nucleo._linha_privacidade({"status": "reprovada"})
