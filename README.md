@@ -4,8 +4,6 @@ Servidor MCP que cria um **gêmeo estatístico da sua base de usuários** a part
 
 Ele não tem interface e roda na sua máquina: o arquivo não sai dela. Quando os gêmeos respondem, só os números deles, que são sintéticos, vão para a API da Anthropic. O assistente da IDE vê só uma amostra de 8 linhas com ids e e-mails mascarados e os valores mais comuns das colunas de poucos valores (nomes de evento, canal, país).
 
-É um recorte da Uplift, um projeto de A/B testing com populações sintéticas: aqui está só a etapa de gerar a população.
-
 ## O que você pede, o que ele faz
 
 > "Gere uma população sintética a partir de ~/Downloads/export_mixpanel.jsonl"
